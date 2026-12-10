@@ -1,6 +1,6 @@
 # Team plan (group 13)
 
-Authors: OUILLON Alexandre (GitHub `alex1oi`), PEPIN-D'ALBIERES Lauris (GitHub `Lauris10`).
+Authors: OUILLON Alexandre (GitHub `alex1oi`), PEPIN-D'ALBIERES Lauris (GitHub `lauris92150`).
 Deadline: **Friday 11 December 2026** (-1 point per day of delay). Report (PDF, 4 pages max) sent by email.
 
 ## Project in one paragraph

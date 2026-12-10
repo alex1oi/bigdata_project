@@ -11,7 +11,7 @@ cd ~/work
 git clone https://github.com/alex1oi/bigdata_project.git
 cd bigdata_project
 ```
-Push with **your own** GitHub account (`Lauris10`, you are a collaborator). When the first `git push` asks for authentication,
+Push with **your own** GitHub account (`lauris92150`, you are a collaborator). When the first `git push` asks for authentication,
 sign in to GitHub from VS Code (Accounts icon, bottom left, then "Sign in with GitHub") with your account and validate the device code in your browser.
 
 ## 2. Environment

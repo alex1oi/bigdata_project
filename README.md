@@ -1,36 +1,41 @@
-# Big Data project - International football results
+# Big Data project - International football results (group 13)
 
 ## Authors
 - OUILLON Alexandre
-- PEPIN-D'ALBIERES Lauris (group 13)
+- PEPIN-D'ALBIERES Lauris
 
 ## Prerequisites
-- Onyxia account with the `vscode-pyspark` service (Spark 4.1.1, image `py3.13.15-spark4.1.1`), 2 CPU / 2000 Mi limits.
-- Valid S3 profile `default` (Onyxia, Data storage, S3 Profile Details), `aws` CLI, internet access to GitHub and Maven Central.
-- For gold: Polaris and Trino deployed with the manifests of `k8s/` (course modules 09 and 10).
+- Onyxia `vscode-pyspark` service (image `py3.13.15-spark4.1.1`), limits 2 CPU / 2000 Mi, quota 4 CPU / 8 pods.
+- Valid S3 profile `default` (Onyxia, Data storage, S3 Profile Details), valid for about 12 h; `aws`, `kubectl`, `helm`.
+- Network access to GitHub and Maven Central.
 
 ## Dataset
-- Name: International football results from 1872 to 2026 (`results.csv`, `shootouts.csv`).
-- URL: https://github.com/martj42/international_results
-- License: CC0 1.0 (public domain).
-- Downloaded: 2026-12-09. Size: 3.6 MiB + 30 KiB (3.8 MB), 50 093 matches and 734 shootouts. Only 2000 onward is kept in silver.
+- Name: International football results 1872-2026 (`results.csv`, `shootouts.csv`).
+- URL: https://github.com/martj42/international_results - License: CC0 1.0.
+- Downloaded: 2026-12-09 - Size: 3.6 MiB + 30 KiB (3.8 MB): 50 093 matches, 734 shootouts. Silver keeps 2000 onward.
 
 ## Problem statement
-Has the home advantage in international football decreased since 2000? Which national teams are the strongest (Elo rating) and which win the most penalty shootouts? Results are computed in the gold layer and checked independently with DuckDB and pandas.
+Has the home advantage in international football decreased since 2000? Which national teams are the strongest (Elo rating) and which win the most penalty shootouts? The answer is built by a bronze, silver and gold pipeline (Spark, Iceberg, Polaris, Trino) and checked independently with DuckDB and pandas.
 
-## S3 paths (bucket `user-a-ouillon-ece`)
-- Raw: `s3://user-a-ouillon-ece/project/bronze/results/results.csv`, `.../bronze/shootouts/shootouts.csv`
-- Processed (Iceberg): `s3://user-a-ouillon-ece/project/warehouse/silver/{results,shootouts,dq_report}`
-- Gold (Trino/Polaris): `s3://<bucket>/project/warehouse/gold/` (see `docs/team-plan.md`)
+## S3 paths
+- Raw: `s3://user-a-ouillon-ece/project/bronze/{results/results.csv,shootouts/shootouts.csv}`
+- Silver (Iceberg, Hadoop catalog): `s3://user-a-ouillon-ece/project/warehouse/silver/{results,shootouts,dq_report}`
+- Silver copy and gold (Iceberg, Polaris catalog `user-l-pepindalbieres-ece`): `s3://user-l-pepindalbieres-ece/warehouse/` (schemas `silver` and `gold`: `home_advantage_by_decade`, `elo_ranking`, `shootout_winners`)
 
 ## Reproduction
 ```bash
 git clone https://github.com/alex1oi/bigdata_project.git && cd bigdata_project
-export LAB_BUCKET_NAME="$KUBERNETES_NAMESPACE"        # S3 profile must be fresh (about 12 h)
-bash src/00_download_upload.sh                         # bronze: CSV -> S3
-python3 src/01_silver.py                               # silver: Spark + Iceberg (about 2 min)
-# gold and checks: see docs/team-plan.md and docs/lauris-setup.md
-python3 src/elo_check.py data/raw/results.csv          # independent pandas check
+bash src/00_download_upload.sh            # bronze: CSV -> S3 (about 10 s)
+python3 src/01_silver.py                  # silver: Spark + Iceberg (about 2 min)
+bash k8s/setup-namespace.sh               # secrets and ConfigMap for the charts
+helm dependency update ./k8s/polaris && helm upgrade --install polaris ./k8s/polaris --wait
+bash k8s/polaris-credentials.sh           # Polaris dev credential -> Secret (nothing printed)
+helm dependency update ./k8s/trino && helm upgrade --install trino ./k8s/trino --wait
+python3 src/01b_silver_to_polaris.py      # silver copied to Polaris (needs PySpark 4.1 in a venv, see report notes)
+python3 src/02_gold.py                    # gold tables with Trino + Elo
+aws s3 cp s3://$KUBERNETES_NAMESPACE/project/bronze/results/results.csv .
+python3 src/03_verify_duckdb.py results.csv    # independent check: prints VERIFICATION PASSED
 ```
-Restart: all scripts are idempotent (`createOrReplace`, `aws s3 cp`). If Spark dies with a connection error, memory is too low: stop other processes.
-Data quality counts: `docs/data-quality.md`. Evidence screenshots: `evidence/`.
+Restart: scripts are idempotent (`createOrReplace`, `CREATE OR REPLACE TABLE`). After 12 h refresh the S3 profile and rerun `k8s/setup-namespace.sh`. Free quota with `helm uninstall trino`.
+More: `docs/data-quality.md` (row counts), `docs/report-notes.md` (measurements), `docs/team-plan.md` (split).
+Evidence (namespace and date visible): `01`-`03` Alexandre (`user-a-ouillon-ece`), `10`, `12`, `15` Lauris (`user-l-pepindalbieres-ece`).
