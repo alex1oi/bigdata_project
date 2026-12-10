@@ -18,7 +18,7 @@ def aws(key):
 
 endpoint = aws("endpoint_url") or f"https://{os.environ['AWS_S3_ENDPOINT']}"
 builder = (
-    SparkSession.builder.appName("project-silver").master("local[2]").config("spark.driver.memory", "550m").config("spark.sql.shuffle.partitions", "4").config("spark.ui.enabled", "false")
+    SparkSession.builder.appName("project-silver").master("local[2]").config("spark.driver.memory", os.environ.get("SPARK_DRIVER_MEM", "550m")).config("spark.sql.shuffle.partitions", "4").config("spark.ui.enabled", "false")
     .config("spark.hadoop.fs.s3a.endpoint", endpoint)
     .config("spark.hadoop.fs.s3a.access.key", aws("aws_access_key_id"))
     .config("spark.hadoop.fs.s3a.secret.key", aws("aws_secret_access_key"))

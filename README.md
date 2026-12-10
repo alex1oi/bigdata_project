@@ -26,7 +26,7 @@ Has the home advantage in international football decreased since 2000? Which nat
 ```bash
 git clone https://github.com/alex1oi/bigdata_project.git && cd bigdata_project
 bash src/00_download_upload.sh            # bronze: CSV -> S3 (about 10 s)
-python3 src/01_silver.py                  # silver: Spark + Iceberg (about 2 min)
+python3 src/01_silver.py                  # silver: Spark + Iceberg (about 70 s; optional: SPARK_DRIVER_MEM=450m if the pod is short on memory)
 bash k8s/setup-namespace.sh               # secrets and ConfigMap for the charts
 helm dependency update ./k8s/polaris && helm upgrade --install polaris ./k8s/polaris --wait
 bash k8s/polaris-credentials.sh           # Polaris dev credential -> Secret (nothing printed)
